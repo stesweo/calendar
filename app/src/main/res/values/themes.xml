@@ -1,0 +1,14 @@
+<resources>
+    <!-- No splash screen: a translucent window with no preview. The app paints its own background. -->
+    <style name="Theme.Calendar" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:colorAccent">#7CF5D0</item>
+    </style>
+
+    <style name="Theme.Calendar.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:colorAccent">#1B2416</item>
+    </style>
+</resources>
