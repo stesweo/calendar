@@ -30,7 +30,6 @@ import java.util.Locale;
  */
 public class MainActivity extends Activity {
     private static final int MONTH = 0, DAY = 1, EDIT = 2;
-    private static final String[] THEMES = {"DARK", "LIGHT", "SYSTEM"};
 
     private LinearLayout root;
     private int screen = MONTH;
@@ -43,7 +42,7 @@ public class MainActivity extends Activity {
     private int typed; // digits typed into the time row
     private int typedCount;
 
-    private SegView clock;
+    private Digits clock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
@@ -62,7 +61,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         Theme.init(this);
-        setTheme(Theme.dark ? R.style.Theme_Calendar : R.style.Theme_Calendar_Light);
         super.onCreate(b);
         if (b != null) selected = LocalDate.ofEpochDay(b.getLong("day", selected.toEpochDay()));
         getWindow().setStatusBarColor(Theme.surface);
@@ -128,7 +126,7 @@ public class MainActivity extends Activity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(Ui.text(this, format(today, "EEE d MMM"), 11, Theme.dim),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        clock = new SegView(this, 16, Theme.text);
+        clock = new Digits(this, 16, Theme.text);
         top.addView(clock);
         top.setPadding(0, 0, 0, Theme.dp(4));
         root.addView(top, wide());
@@ -146,25 +144,32 @@ public class MainActivity extends Activity {
             hint = "Up/Down: row    Back: save";
         }
 
-        TextView keys = Ui.text(this, hint, 10, Theme.onAccent);
+        TextView keys = Ui.text(this, hint, 10, Theme.dim);
         keys.setGravity(Gravity.CENTER);
         keys.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(4));
-        keys.setBackground(Theme.shape(Theme.text, 0, 0, 3));
+        keys.setBackground(Theme.shape(0, Theme.line, 1, 4));
         root.addView(keys, wide());
 
         setContentView(root);
-        getWindow().getDecorView().setSystemUiVisibility(Theme.dark ? 0
-                : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (focus != null) focus.requestFocus();
         handler.removeCallbacks(tick);
         tick.run();
     }
 
-    private void heading(String s) {
-        TextView t = Ui.text(this, s, 17, Theme.text);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(0, Theme.dp(2), 0, Theme.dp(6));
-        root.addView(t, wide());
+    /** Framed title block with an optional small status line. */
+    private void heading(String big, String small) {
+        LinearLayout box = Ui.column(this);
+        box.setBackground(Theme.shape(0, Theme.line, 1, 7));
+        box.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(8), Theme.dp(8));
+        TextView t = Ui.text(this, big, 21, Theme.text);
+        Ui.oneLine(t);
+        box.addView(t);
+        TextView sub = Ui.text(this, small, 10, Theme.dim);
+        sub.setPadding(0, Theme.dp(5), 0, 0);
+        box.addView(sub);
+        LinearLayout.LayoutParams p = wide();
+        p.bottomMargin = Theme.dp(5);
+        root.addView(box, p);
     }
 
     /** Adds a scrolling column that takes the remaining height. */
@@ -180,7 +185,8 @@ public class MainActivity extends Activity {
     // ---- month -----------------------------------------------------------------------------
 
     private View buildMonth() {
-        heading(format(selected, "MMMM yyyy"));
+        heading(format(selected, "MMMM"), "CYCLE " + selected.getYear() + " // WK "
+                + selected.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         List<Event> events = Store.events(this);
         MonthView grid = new MonthView(this, selected, events, d -> {
             if (d.equals(selected)) open(DAY);
@@ -194,7 +200,8 @@ public class MainActivity extends Activity {
         // Two-line peek at the selected day
         List<Event> day = Store.on(events, selected);
         LinearLayout peek = Ui.column(this);
-        peek.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(4));
+        peek.setPadding(Theme.dp(10), Theme.dp(5), Theme.dp(8), Theme.dp(7));
+        peek.setBackground(Theme.shape(0, Theme.line, 1, 6));
         for (int i = 0; i < 2; i++) {
             String line = " ";
             if (i < day.size()) {
@@ -202,21 +209,24 @@ public class MainActivity extends Activity {
                         + (day.get(i).title.isEmpty() ? "Event" : day.get(i).title);
                 if (i == 1 && day.size() > 2) line = "+" + (day.size() - 1) + " more";
             } else if (i == 0) {
-                line = "No events";
+                line = "> NO EVENTS_";
             }
             TextView t = Ui.text(this, line, 12, i < day.size() ? Theme.text : Theme.dim);
             Ui.oneLine(t);
             t.setPadding(0, Theme.dp(2), 0, 0);
             peek.addView(t);
         }
-        root.addView(peek, wide());
+        LinearLayout.LayoutParams pp = wide();
+        pp.topMargin = Theme.dp(4);
+        pp.bottomMargin = Theme.dp(4);
+        root.addView(peek, pp);
         return null; // the grid's cursor is the selected day, not view focus
     }
 
     // ---- day -------------------------------------------------------------------------------
 
     private View buildDay() {
-        heading(format(selected, "EEE d MMM yyyy"));
+        heading(format(selected, "EEE d MMM"), "LOG " + selected.getYear());
         LinearLayout col = list();
 
         LinearLayout add = Ui.row(this);
@@ -264,7 +274,7 @@ public class MainActivity extends Activity {
     }
 
     private View buildEdit() {
-        heading(draft.id == 0 ? "NEW EVENT" : "EDIT EVENT");
+        heading(draft.id == 0 ? "NEW EVENT" : "EDIT EVENT", "> INPUT");
         LinearLayout col = list();
 
         TextView title = field(col, "Title", draft.title.isEmpty() ? "None" : draft.title);
@@ -408,10 +418,6 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            if (k == KeyEvent.KEYCODE_MENU) {
-                chooseTheme();
-                return true;
-            }
             if (screen == MONTH) {
                 switch (k) {
                     case KeyEvent.KEYCODE_DPAD_LEFT: move(selected.minusDays(1)); return true;
@@ -437,17 +443,6 @@ public class MainActivity extends Activity {
             return true;
         }
         return super.dispatchKeyEvent(e);
-    }
-
-    private void chooseTheme() {
-        new AlertDialog.Builder(this)
-                .setTitle("Theme")
-                .setSingleChoiceItems(THEMES, Store.theme(this), (d, which) -> {
-                    Store.setTheme(this, which);
-                    d.dismiss();
-                    recreate();
-                })
-                .show();
     }
 
     @Override
