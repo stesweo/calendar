@@ -6,7 +6,8 @@ stored only on the phone.
 ## Keys
 | Where | Keys |
 |---|---|
-| Month | Arrows: move day - OK: open day - 0: new event - 1/3: previous/next month - 7/9: previous/next year - #: today |
+| Month | Arrows: move day - OK: open day - 0: new event - 1/3: previous/next month - 7/9: previous/next year - #: today - *: year view |
+| Year | Arrows: move between months - OK: open that month - 7/9: previous/next year - #: today - Back: month |
 | Day | OK: edit - 0: new event - Back: month |
 | Editor | Date: Left/Right. Time: OK all day on/off, Left/Right 5 min, or type 4 digits (24-hour). Back saves |
 | Anywhere | Menu: theme (Dark / Light / System) |
