@@ -68,8 +68,4 @@ final class Store {
         }
         sp(c).edit().putString("events", sb.toString()).apply();
     }
-
-    /** 0 = dark, 1 = light, 2 = follow system. */
-    static int theme(Context c) { return sp(c).getInt("theme", 0); }
-    static void setTheme(Context c, int v) { sp(c).edit().putInt("theme", v).apply(); }
 }

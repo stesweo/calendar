@@ -1,6 +1,6 @@
 # Calendar
 
-A D-pad-first calendar for the Qin F21 Pro, styled like the Clock app (retro LCD). Events are
+A D-pad-first calendar for the Qin F21 Pro, styled like the Clock app (teal terminal on black). Events are
 stored only on the phone.
 
 ## Keys
@@ -9,7 +9,6 @@ stored only on the phone.
 | Month | Arrows: move day - OK: open day - 0: new event - 1/3: previous/next month - 7/9: previous/next year - #: today |
 | Day | OK: edit - 0: new event - Back: month |
 | Editor | Date: Left/Right. Time: OK all day on/off, Left/Right 5 min, or type 4 digits (24-hour). Back saves |
-| Anywhere | Menu: theme (Dark / Light / System) |
 
 ## Reminders
 A notification at the event's time (09:00 for all-day events). Nothing runs in between. They are
