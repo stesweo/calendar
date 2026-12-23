@@ -25,11 +25,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Three screens in one activity: month, day and event editor. Everything works from the D-pad
- * and number keys; Back goes up one level (and saves in the editor).
+ * Four screens in one activity: year, month, day and event editor. Everything works from the
+ * D-pad and number keys; Back goes up one level (and saves in the editor).
  */
 public class MainActivity extends Activity {
-    private static final int MONTH = 0, DAY = 1, EDIT = 2;
+    private static final int MONTH = 0, DAY = 1, EDIT = 2, YEAR = 3;
     private static final String[] THEMES = {"DARK", "LIGHT", "SYSTEM"};
 
     private LinearLayout root;
@@ -137,7 +137,10 @@ public class MainActivity extends Activity {
         View focus;
         if (screen == MONTH) {
             focus = buildMonth();
-            hint = "OK: day  0: new  1/3: month  #: today";
+            hint = "OK:day 0:new 1/3:mo *:year #:now";
+        } else if (screen == YEAR) {
+            focus = buildYear();
+            hint = "Arrows:month OK:open 7/9:year";
         } else if (screen == DAY) {
             focus = buildDay();
             hint = "OK: edit    0: new    Back: month";
@@ -211,6 +214,21 @@ public class MainActivity extends Activity {
         }
         root.addView(peek, wide());
         return null; // the grid's cursor is the selected day, not view focus
+    }
+
+    // ---- year ------------------------------------------------------------------------------
+
+    private View buildYear() {
+        heading(String.valueOf(selected.getYear()));
+        boolean[] marks = Store.yearMarks(Store.events(this), selected.getYear());
+        root.addView(new YearView(this, selected, marks, month -> {
+            if (month == selected.getMonthValue()) {
+                open(MONTH);
+            } else {
+                moveMonth(month - selected.getMonthValue());
+            }
+        }), fill());
+        return null; // the frame around a month is the cursor, not view focus
     }
 
     // ---- day -------------------------------------------------------------------------------
@@ -404,6 +422,14 @@ public class MainActivity extends Activity {
         render();
     }
 
+    /** Year view: step whole months. Landing on the current month selects today. */
+    private void moveMonth(int delta) {
+        LocalDate to = selected.withDayOfMonth(1).plusMonths(delta);
+        LocalDate now = LocalDate.now();
+        if (to.getYear() == now.getYear() && to.getMonth() == now.getMonth()) to = now;
+        move(to);
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
@@ -411,6 +437,18 @@ public class MainActivity extends Activity {
             if (k == KeyEvent.KEYCODE_MENU) {
                 chooseTheme();
                 return true;
+            }
+            if (screen == YEAR) {
+                switch (k) {
+                    case KeyEvent.KEYCODE_DPAD_LEFT: moveMonth(-1); return true;
+                    case KeyEvent.KEYCODE_DPAD_RIGHT: moveMonth(1); return true;
+                    case KeyEvent.KEYCODE_DPAD_UP: moveMonth(-3); return true;
+                    case KeyEvent.KEYCODE_DPAD_DOWN: moveMonth(3); return true;
+                    case KeyEvent.KEYCODE_7: move(selected.minusYears(1)); return true;
+                    case KeyEvent.KEYCODE_9: move(selected.plusYears(1)); return true;
+                    case KeyEvent.KEYCODE_POUND: move(LocalDate.now()); return true;
+                    default: break;
+                }
             }
             if (screen == MONTH) {
                 switch (k) {
@@ -423,17 +461,19 @@ public class MainActivity extends Activity {
                     case KeyEvent.KEYCODE_7: move(selected.minusYears(1)); return true;
                     case KeyEvent.KEYCODE_9: move(selected.plusYears(1)); return true;
                     case KeyEvent.KEYCODE_POUND: move(LocalDate.now()); return true;
+                    case KeyEvent.KEYCODE_STAR: open(YEAR); return true;
                     default: break;
                 }
             }
-            if (screen != EDIT && k == KeyEvent.KEYCODE_0 && e.getRepeatCount() == 0) {
+            if (screen != EDIT && screen != YEAR && k == KeyEvent.KEYCODE_0 && e.getRepeatCount() == 0) {
                 edit(null);
                 return true;
             }
         }
         // Open on release, so the same press cannot also click the first row of the next screen.
-        if (screen == MONTH && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) {
-            if (e.getAction() == KeyEvent.ACTION_UP) open(DAY);
+        if ((screen == MONTH || screen == YEAR)
+                && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) {
+            if (e.getAction() == KeyEvent.ACTION_UP) open(screen == MONTH ? DAY : MONTH);
             return true;
         }
         return super.dispatchKeyEvent(e);
@@ -460,7 +500,7 @@ public class MainActivity extends Activity {
                 selected = draft.date;
             }
             open(DAY);
-        } else if (screen == DAY) {
+        } else if (screen == DAY || screen == YEAR) {
             open(MONTH);
         } else {
             super.onBackPressed();

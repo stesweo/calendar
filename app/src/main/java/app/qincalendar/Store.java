@@ -37,6 +37,19 @@ final class Store {
         return out;
     }
 
+    /** For each day of {@code year} (index = day of year - 1): does any event fall on it? */
+    static boolean[] yearMarks(List<Event> all, int year) {
+        boolean[] marks = new boolean[LocalDate.of(year, 1, 1).lengthOfYear()];
+        for (Event e : all) {
+            if (e.date.getYear() > year) continue; // starts later
+            if (e.repeat == 0 && e.date.getYear() != year) continue; // one-off in another year
+            for (int i = 0; i < marks.length; i++) {
+                if (!marks[i] && e.occursOn(LocalDate.ofYearDay(year, i + 1))) marks[i] = true;
+            }
+        }
+        return marks;
+    }
+
     static Event event(Context c, int id) {
         for (Event e : events(c)) if (e.id == id) return e;
         return null;
