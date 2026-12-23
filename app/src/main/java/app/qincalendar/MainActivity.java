@@ -1,5 +1,6 @@
 package app.qincalendar;
 
+import android.os.SystemClock;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -54,7 +55,8 @@ public class MainActivity extends Activity {
                 if (screen != EDIT) render();
                 return;
             }
-            handler.postDelayed(this, 1000 - System.currentTimeMillis() % 1000 + 5);
+            // Tick on uptime seconds, as Android's own clocks do, so both change together.
+            handler.postAtTime(this, (SystemClock.uptimeMillis() / 1000 + 1) * 1000);
         }
     };
 
