@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -36,7 +35,7 @@ final class YearView extends View {
         this.marks = marks;
         this.listener = listener;
         setBackground(Theme.shape(0, Theme.line, 1, 6));
-        paint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        paint.setTypeface(Theme.font);
         paint.setTextAlign(Paint.Align.LEFT);
     }
 

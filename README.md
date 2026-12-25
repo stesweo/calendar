@@ -20,3 +20,5 @@ months without that day.
 Every push to `main` builds a signed APK and publishes it as a release. Add these repository
 secrets first (Settings > Secrets and variables > Actions): `KEYSTORE_BASE64`,
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`. The values used for Clock work here too. Never commit the key.
+
+The font is Cascadia Mono by Microsoft, under the SIL Open Font License (`app/src/main/assets/OFL.txt`).

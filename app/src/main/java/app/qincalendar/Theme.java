@@ -1,6 +1,10 @@
 package app.qincalendar;
 
 import android.content.Context;
+import android.graphics.Typeface;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.StateListDrawable;
 
@@ -16,9 +20,27 @@ final class Theme {
     static final int onAccent = 0xFF000000;
     static final int error = 0xFFFF8A70;
     private static float density = 2f;
+    /** Cascadia Mono Bold, bundled in assets (SIL Open Font License, see OFL.txt beside it). */
+    static Typeface font = Typeface.DEFAULT_BOLD;
 
     static void init(Context c) {
         density = c.getResources().getDisplayMetrics().density;
+        if (font == Typeface.DEFAULT_BOLD) {
+            font = new Typeface.Builder(c.getApplicationContext().getAssets(), "CascadiaMono.ttf")
+                    .setFontVariationSettings("'wght' 700")
+                    .setWeight(700)
+                    .setFallback("monospace")
+                    .build();
+        }
+    }
+
+    /** For views the system builds, such as a dialog's title and buttons. */
+    static void applyFont(View v) {
+        if (v instanceof TextView) ((TextView) v).setTypeface(font);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyFont(g.getChildAt(i));
+        }
     }
 
     static int dp(float v) {

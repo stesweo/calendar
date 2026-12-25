@@ -3,7 +3,6 @@ package app.qincalendar;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -31,7 +30,7 @@ final class MonthView extends View {
         this.selected = selected;
         this.events = events;
         this.listener = listener;
-        paint.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        paint.setTypeface(Theme.font);
         paint.setTextAlign(Paint.Align.CENTER);
     }
 

@@ -419,6 +419,7 @@ public class MainActivity extends Activity {
         });
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();
+        Theme.applyFont(d.getWindow().getDecorView());
         in.requestFocus();
     }
 
