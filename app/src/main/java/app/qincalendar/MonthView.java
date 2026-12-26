@@ -3,6 +3,7 @@ package app.qincalendar;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -53,6 +54,9 @@ final class MonthView extends View {
         for (int i = 0; i < 7; i++) c.drawText(HEADS[i], cw * i + cw / 2, head * 0.75f, paint);
 
         paint.setTextSize(size);
+        Rect digit = new Rect();
+        paint.getTextBounds("0", 0, 1, digit);
+        float baseline = (ch - digit.top - digit.bottom) / 2f; // centres the digits in the cell
         LocalDate today = LocalDate.now();
         int lead = lead();
         float pad = Theme.dp(1);
@@ -67,7 +71,7 @@ final class MonthView extends View {
                 c.drawRect(x + pad, y + pad, x + cw - pad, y + ch - pad, paint);
             }
             paint.setColor(Theme.text);
-            c.drawText(n < 10 ? "0" + n : String.valueOf(n), x + cw / 2, y + ch * 0.56f, paint);
+            c.drawText(n < 10 ? "0" + n : String.valueOf(n), x + cw / 2, y + baseline, paint);
             if (!Store.on(events, d).isEmpty()) {
                 float s = Theme.dp(2);
                 c.drawRect(x + cw / 2 - s * 2, y + ch * 0.72f, x + cw / 2 + s * 2, y + ch * 0.72f + s * 1.5f, paint);
