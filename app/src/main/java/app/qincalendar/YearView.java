@@ -11,7 +11,7 @@ import java.time.LocalDate;
 
 /**
  * A whole year as twelve small dot-matrix months (3 x 4). One day is one dot: big and lit when it
- * has an event, small and dim otherwise. A frame marks the cursor month, today is boxed and the
+ * has an event, small and dim otherwise. A grey card marks the cursor month, today is ringed and the
  * selected day is inverted. Dots instead of numbers because digits this small are unreadable on a
  * 2.8 inch screen; open a month for the numbers.
  */
@@ -20,8 +20,8 @@ final class YearView extends View {
         void onPick(int month); // 1..12
     }
 
-    private static final String[] NAMES = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-            "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+    private static final String[] NAMES = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
@@ -55,11 +55,7 @@ final class YearView extends View {
                 rect.set(x + Theme.dp(1), y + Theme.dp(1), x + bw - Theme.dp(1), y + bh - Theme.dp(1));
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(Theme.cardHi);
-                c.drawRoundRect(rect, Theme.dp(4), Theme.dp(4), paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Theme.dp(2));
-                paint.setColor(Theme.text);
-                c.drawRoundRect(rect, Theme.dp(4), Theme.dp(4), paint);
+                c.drawRoundRect(rect, Theme.dp(10), Theme.dp(10), paint);
             }
 
             paint.setStyle(Paint.Style.FILL);
@@ -85,23 +81,23 @@ final class YearView extends View {
                 paint.setStyle(Paint.Style.FILL);
                 if (sel) {
                     paint.setColor(Theme.text);
-                    c.drawRect(cx - cs * 0.5f, cy - cs * 0.5f, cx + cs * 0.5f, cy + cs * 0.5f, paint);
+                    c.drawCircle(cx, cy, cs * 0.55f, paint);
                     if (event) { // keep the event mark visible inside the inverted block
                         paint.setColor(Theme.onAccent);
                         float dot = cs * 0.17f;
-                        c.drawRect(cx - dot, cy - dot, cx + dot, cy + dot, paint);
+                        c.drawCircle(cx, cy, dot, paint);
                     }
                 } else {
                     paint.setColor(event ? Theme.text : Theme.dim);
                     float half = event ? cs * 0.4f : cs * 0.18f;
-                    c.drawRect(cx - half, cy - half, cx + half, cy + half, paint);
+                    c.drawCircle(cx, cy, half, paint);
                 }
                 if (now && !sel) { // the inverted block already marks today when it is selected
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth(Theme.dp(1));
                     paint.setColor(Theme.text);
                     float h = cs * 0.5f + Theme.dp(0.5f);
-                    c.drawRect(cx - h, cy - h, cx + h, cy + h, paint);
+                    c.drawCircle(cx, cy, h, paint);
                 }
             }
         }

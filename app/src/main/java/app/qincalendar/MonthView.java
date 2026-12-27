@@ -11,8 +11,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Monday-first month grid. The selected day has targeting brackets, today a thin frame,
- * and a small block marks a day with events.
+ * Monday-first month grid. The selected day sits in a grey circle, today in a thin ring,
+ * and a dot marks a day with events.
  */
 final class MonthView extends View {
     interface Listener {
@@ -65,36 +65,23 @@ final class MonthView extends View {
             int cell = lead + n - 1;
             float x = (cell % 7) * cw, y = head + (cell / 7) * ch;
             boolean sel = d.equals(selected);
+            boolean event = !Store.on(events, d).isEmpty();
+            float cx = x + cw / 2, cy = y + ch / 2;
+            float radius = Math.min(cw, ch) / 2f - pad;
             paint.setStyle(Paint.Style.FILL);
             if (sel) {
                 paint.setColor(Theme.cardHi);
-                c.drawRect(x + pad, y + pad, x + cw - pad, y + ch - pad, paint);
-            }
-            paint.setColor(Theme.text);
-            c.drawText(n < 10 ? "0" + n : String.valueOf(n), x + cw / 2, y + baseline, paint);
-            if (!Store.on(events, d).isEmpty()) {
-                float s = Theme.dp(2);
-                c.drawRect(x + cw / 2 - s * 2, y + ch * 0.72f, x + cw / 2 + s * 2, y + ch * 0.72f + s * 1.5f, paint);
-            }
-            if (d.equals(today)) {
+                c.drawCircle(cx, cy, radius, paint);
+            } else if (d.equals(today)) {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(Theme.dp(1));
-                paint.setColor(Theme.dim);
-                c.drawRect(x + pad * 4, y + pad * 4, x + cw - pad * 4, y + ch - pad * 4, paint);
-            }
-            if (sel) { // targeting brackets
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Theme.dp(2));
                 paint.setColor(Theme.text);
-                float k = Math.min(cw, ch) * 0.25f;
-                for (int sx = 0; sx < 2; sx++) {
-                    for (int sy = 0; sy < 2; sy++) {
-                        float px = sx == 0 ? x + pad : x + cw - pad, py = sy == 0 ? y + pad : y + ch - pad;
-                        c.drawLine(px, py, px + (sx == 0 ? k : -k), py, paint);
-                        c.drawLine(px, py, px, py + (sy == 0 ? k : -k), paint);
-                    }
-                }
+                c.drawCircle(cx, cy, radius, paint);
+                paint.setStyle(Paint.Style.FILL);
             }
+            paint.setColor(Theme.text);
+            c.drawText(String.valueOf(n), cx, y + baseline, paint);
+            if (event) c.drawCircle(cx, cy + radius * 0.66f, Theme.dp(1.5f), paint);
         }
     }
 
