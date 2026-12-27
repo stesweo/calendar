@@ -314,6 +314,7 @@ public class MainActivity extends Activity {
             r.setOnClickListener(v -> edit(e));
             col.addView(r, Ui.rowLp());
         }
+        Kit.group(col);
         return add;
     }
 
@@ -399,11 +400,14 @@ public class MainActivity extends Activity {
             repeat.setText(Event.REPEATS[draft.repeat]);
         });
 
-        TextView remind = field(col, "Remind", draft.remind ? "ON" : "OFF");
-        ((View) remind.getParent()).setOnClickListener(v -> {
+        TextView remind = field(col, "Remind", "");
+        LinearLayout remindRow = (LinearLayout) remind.getParent();
+        View sw = Kit.toggle(this, draft.remind);
+        remindRow.addView(sw);
+        remindRow.setOnClickListener(v -> {
             draft.remind = !draft.remind;
             touched = true;
-            remind.setText(draft.remind ? "ON" : "OFF");
+            sw.setBackground(Kit.switchDrawable(draft.remind));
         });
 
         if (draft.id != 0) {
@@ -428,6 +432,7 @@ public class MainActivity extends Activity {
             });
             col.addView(del, Ui.rowLp());
         }
+        Kit.group(col);
         return titleRow;
     }
 
@@ -466,6 +471,7 @@ public class MainActivity extends Activity {
         });
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();
+        d.getWindow().setBackgroundDrawable(new Frame(Theme.card, 0, 0, Theme.dp(16)));
         Theme.applyFont(d.getWindow().getDecorView());
         in.requestFocus();
     }
