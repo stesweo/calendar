@@ -12,7 +12,9 @@ import android.graphics.drawable.StateListDrawable;
 final class Theme {
     private Theme() {}
 
-    static final int CARD = 0xFF141416;
+    static final int CARD = 0xFF000000;
+    /** The one faint grey at rest: search and text fields, symbol tiles. */
+    static final int FIELD = 0xFF141416;
 
     static final int surface = 0xFF000000;
     static final int cardHi = 0xFF2C2C2E;
@@ -28,8 +30,8 @@ final class Theme {
     static void init(Context c) {
         density = c.getResources().getDisplayMetrics().density;
         if (font == Typeface.DEFAULT) {
-            font = Typeface.createFromAsset(c.getApplicationContext().getAssets(), "sf_regular.otf");
-            bold = Typeface.createFromAsset(c.getApplicationContext().getAssets(), "sf_semibold.otf");
+            font = Typeface.createFromAsset(c.getApplicationContext().getAssets(), "sf_medium.otf");
+            bold = Typeface.createFromAsset(c.getApplicationContext().getAssets(), "sf_bold.otf");
         }
     }
 
