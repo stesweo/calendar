@@ -34,7 +34,7 @@ final class YearView extends View {
         this.selected = selected;
         this.marks = marks;
         this.listener = listener;
-        setBackground(Theme.shape(0, Theme.line, 1, 6));
+        setBackground(Theme.card());
         paint.setTypeface(Theme.font);
         paint.setTextAlign(Paint.Align.LEFT);
     }
@@ -55,11 +55,7 @@ final class YearView extends View {
                 rect.set(x + Theme.dp(1), y + Theme.dp(1), x + bw - Theme.dp(1), y + bh - Theme.dp(1));
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(Theme.cardHi);
-                c.drawRoundRect(rect, Theme.dp(4), Theme.dp(4), paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setStrokeWidth(Theme.dp(2));
-                paint.setColor(Theme.text);
-                c.drawRoundRect(rect, Theme.dp(4), Theme.dp(4), paint);
+                c.drawRoundRect(rect, Theme.dp(10), Theme.dp(10), paint);
             }
 
             paint.setStyle(Paint.Style.FILL);

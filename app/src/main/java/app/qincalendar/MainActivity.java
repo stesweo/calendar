@@ -137,10 +137,10 @@ public class MainActivity extends Activity {
         View focus;
         if (screen == MONTH) {
             focus = buildMonth();
-            hint = "OK:day 0:new 1/3:mo *:year #:now";
+            hint = "OK: day  0: new  1/3: mo  *: year  #: now";
         } else if (screen == YEAR) {
             focus = buildYear();
-            hint = "Arrows:month OK:open 7/9:year";
+            hint = "Arrows: month  OK: open  7/9: year";
         } else if (screen == DAY) {
             focus = buildDay();
             hint = "OK: edit    0: new    Back: month";
@@ -152,7 +152,6 @@ public class MainActivity extends Activity {
         TextView keys = Ui.text(this, hint, 10, Theme.dim);
         keys.setGravity(Gravity.CENTER);
         keys.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(4));
-        keys.setBackground(Theme.shape(0, Theme.line, 1, 4));
         root.addView(keys, wide());
 
         setContentView(root);
@@ -164,7 +163,6 @@ public class MainActivity extends Activity {
     /** Framed title block with an optional small status line. */
     private void heading(String big, String small) {
         LinearLayout box = Ui.column(this);
-        box.setBackground(Theme.shape(0, Theme.line, 1, 7));
         box.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(8), Theme.dp(8));
         TextView t = Ui.text(this, big, 21, Theme.text);
         Ui.oneLine(t);
@@ -183,6 +181,8 @@ public class MainActivity extends Activity {
         ScrollView s = new ScrollView(this);
         s.setVerticalScrollBarEnabled(false);
         s.addView(col);
+        s.setBackground(Theme.card());
+        s.setPadding(Theme.dp(3), 0, Theme.dp(3), Theme.dp(3));
         root.addView(s, fill());
         return col;
     }
@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
     // ---- month -----------------------------------------------------------------------------
 
     private View buildMonth() {
-        heading(format(selected, "MMMM"), "CYCLE " + selected.getYear() + " // WK "
+        heading(format(selected, "MMMM"), selected.getYear() + "  \u00B7  Week "
                 + selected.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         List<Event> events = Store.events(this);
         MonthView grid = new MonthView(this, selected, events, d -> {
@@ -200,13 +200,14 @@ public class MainActivity extends Activity {
                 render();
             }
         });
+        grid.setBackground(Theme.card());
         root.addView(grid, fill());
 
         // Two-line peek at the selected day
         List<Event> day = Store.on(events, selected);
         LinearLayout peek = Ui.column(this);
         peek.setPadding(Theme.dp(10), Theme.dp(5), Theme.dp(8), Theme.dp(7));
-        peek.setBackground(Theme.shape(0, Theme.line, 1, 6));
+        peek.setBackground(Theme.card());
         for (int i = 0; i < 2; i++) {
             String line = " ";
             if (i < day.size()) {
@@ -250,7 +251,7 @@ public class MainActivity extends Activity {
         LinearLayout col = list();
 
         LinearLayout add = Ui.row(this);
-        add.addView(Ui.text(this, "+ NEW EVENT", 14, Theme.text));
+        add.addView(Ui.text(this, "+ New event", 14, Theme.text));
         add.setOnClickListener(v -> edit(null));
         col.addView(add, Ui.rowLp());
 
