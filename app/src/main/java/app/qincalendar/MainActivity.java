@@ -1,11 +1,11 @@
 package app.qincalendar;
 
+import android.os.SystemClock;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.Gravity;
@@ -20,6 +20,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -42,16 +43,20 @@ public class MainActivity extends Activity {
     private int typed; // digits typed into the time row
     private int typedCount;
 
+    private Digits clock;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            LocalTime t = LocalTime.now();
+            clock.setText(String.format(Locale.US, "%02d:%02d:%02d", hour(t.getHour()), t.getMinute(), t.getSecond()));
             if (!LocalDate.now().equals(today)) { // midnight passed
                 today = LocalDate.now();
                 if (screen != EDIT) render();
                 return;
             }
-            handler.postDelayed(this, 30_000);
+            // Tick on uptime seconds, as Android's own clocks do, so both change together.
+            handler.postAtTime(this, (SystemClock.uptimeMillis() / 1000 + 1) * 1000);
         }
     };
 
@@ -95,7 +100,7 @@ public class MainActivity extends Activity {
     }
 
     private String time(int minute) {
-        if (minute < 0) return "All day";
+        if (minute < 0) return "ALL DAY";
         return String.format(Locale.US, "%02d:%02d", hour(minute / 60), minute % 60)
                 + (is24() ? "" : minute < 720 ? " AM" : " PM");
     }
@@ -117,13 +122,22 @@ public class MainActivity extends Activity {
     private void render() {
         root = Ui.column(this);
         root.setBackgroundColor(Theme.surface);
-        root.setPadding(Theme.dp(10), Theme.dp(8), Theme.dp(10), Theme.dp(4));
+        root.setPadding(Theme.dp(8), Theme.dp(6), Theme.dp(8), Theme.dp(4));
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(Ui.text(this, format(today, "EEE d MMM"), 11, Theme.dim),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        clock = new Digits(this, 16, Theme.text);
+        top.addView(clock);
+        top.setPadding(0, 0, 0, Theme.dp(4));
+        root.addView(top, wide());
 
         String hint;
         View focus;
         if (screen == MONTH) {
             focus = buildMonth();
-            hint = null;
+            hint = "OK:day 0:new 1/3:mo *:year #:now";
         } else if (screen == YEAR) {
             focus = buildYear();
             hint = "Arrows:month OK:open 7/9:year";
@@ -135,12 +149,11 @@ public class MainActivity extends Activity {
             hint = "Up/Down: row    Back: save";
         }
 
-        if (hint != null) {
-            TextView keys = Ui.text(this, hint, 10, Theme.dim);
-            keys.setGravity(Gravity.CENTER);
-            keys.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(4));
-            root.addView(keys, wide());
-        }
+        TextView keys = Ui.text(this, hint, 10, Theme.dim);
+        keys.setGravity(Gravity.CENTER);
+        keys.setPadding(Theme.dp(2), Theme.dp(4), Theme.dp(2), Theme.dp(4));
+        keys.setBackground(Theme.shape(0, Theme.line, 1, 4));
+        root.addView(keys, wide());
 
         setContentView(root);
         if (focus != null) focus.requestFocus();
@@ -148,17 +161,20 @@ public class MainActivity extends Activity {
         tick.run();
     }
 
-    /** A large title with a small line under it. */
+    /** Framed title block with an optional small status line. */
     private void heading(String big, String small) {
         LinearLayout box = Ui.column(this);
-        box.setPadding(Theme.dp(4), Theme.dp(2), Theme.dp(4), Theme.dp(6));
-        TextView t = Ui.text(this, big, 27, Theme.text);
+        box.setBackground(Theme.shape(0, Theme.line, 1, 7));
+        box.setPadding(Theme.dp(12), Theme.dp(8), Theme.dp(8), Theme.dp(8));
+        TextView t = Ui.text(this, big, 21, Theme.text);
         Ui.oneLine(t);
         box.addView(t);
-        TextView sub = Ui.text(this, small, 11, Theme.dim);
-        sub.setPadding(0, Theme.dp(4), 0, 0);
+        TextView sub = Ui.text(this, small, 10, Theme.dim);
+        sub.setPadding(0, Theme.dp(5), 0, 0);
         box.addView(sub);
-        root.addView(box, wide());
+        LinearLayout.LayoutParams p = wide();
+        p.bottomMargin = Theme.dp(5);
+        root.addView(box, p);
     }
 
     /** Adds a scrolling column that takes the remaining height. */
@@ -174,9 +190,9 @@ public class MainActivity extends Activity {
     // ---- month -----------------------------------------------------------------------------
 
     private View buildMonth() {
+        heading(format(selected, "MMMM"), "CYCLE " + selected.getYear() + " // WK "
+                + selected.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         List<Event> events = Store.events(this);
-        dayCard(Store.on(events, selected));
-        monthBar();
         MonthView grid = new MonthView(this, selected, events, d -> {
             if (d.equals(selected)) open(DAY);
             else {
@@ -185,98 +201,37 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(grid, fill());
+
+        // Two-line peek at the selected day
+        List<Event> day = Store.on(events, selected);
+        LinearLayout peek = Ui.column(this);
+        peek.setPadding(Theme.dp(10), Theme.dp(5), Theme.dp(8), Theme.dp(7));
+        peek.setBackground(Theme.shape(0, Theme.line, 1, 6));
+        for (int i = 0; i < 2; i++) {
+            String line = " ";
+            if (i < day.size()) {
+                line = (day.get(i).minute < 0 ? "\u25A0 " : time(day.get(i).minute) + " ")
+                        + (day.get(i).title.isEmpty() ? "Event" : day.get(i).title);
+                if (i == 1 && day.size() > 2) line = "+" + (day.size() - 1) + " more";
+            } else if (i == 0) {
+                line = "> NO EVENTS_";
+            }
+            TextView t = Ui.text(this, line, 12, i < day.size() ? Theme.text : Theme.dim);
+            Ui.oneLine(t);
+            t.setPadding(0, Theme.dp(2), 0, 0);
+            peek.addView(t);
+        }
+        LinearLayout.LayoutParams pp = wide();
+        pp.topMargin = Theme.dp(4);
+        pp.bottomMargin = Theme.dp(4);
+        root.addView(peek, pp);
         return null; // the grid's cursor is the selected day, not view focus
-    }
-
-    /** The selected day: weekday and date on the left, what is on that day on the right. */
-    private void dayCard(List<Event> day) {
-        LinearLayout box = new LinearLayout(this);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(Theme.dp(4), Theme.dp(6), Theme.dp(10), Theme.dp(6));
-        box.setBackground(new Frame(Theme.card, 0, 0, Theme.dp(16)));
-
-        LinearLayout date = Ui.column(this);
-        date.setGravity(Gravity.CENTER_HORIZONTAL);
-        date.addView(Ui.text(this, format(selected, "EEE"), 13, Theme.text), wrap());
-        TextView n = Ui.text(this, String.valueOf(selected.getDayOfMonth()), 40, Theme.text);
-        n.setPadding(0, Theme.dp(4), 0, 0);
-        date.addView(n, wrap());
-        box.addView(date, new LinearLayout.LayoutParams(Theme.dp(70), ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        View rule = new View(this);
-        rule.setBackgroundColor(Theme.line);
-        box.addView(rule, new LinearLayout.LayoutParams(Theme.dp(1), ViewGroup.LayoutParams.MATCH_PARENT));
-
-        LinearLayout list = Ui.column(this);
-        list.setPadding(Theme.dp(10), 0, 0, 0);
-        int shown = day.size() > 2 ? 1 : day.size();
-        for (int i = 0; i < shown; i++) {
-            Event e = day.get(i);
-            TextView title = Ui.text(this, e.title.isEmpty() ? "Event" : e.title, 13, Theme.text);
-            Ui.oneLine(title);
-            title.setPadding(0, i == 0 ? 0 : Theme.dp(7), 0, 0);
-            list.addView(title);
-            TextView at = Ui.text(this, e.minute < 0 ? "All day" : time(e.minute), 11, Theme.dim);
-            at.setPadding(0, Theme.dp(3), 0, 0);
-            list.addView(at);
-        }
-        if (day.size() > shown) {
-            TextView more = Ui.text(this, "+" + (day.size() - shown) + " more", 11, Theme.dim);
-            more.setPadding(0, Theme.dp(7), 0, 0);
-            list.addView(more);
-        }
-        if (day.isEmpty()) list.addView(Ui.text(this, "No events", 13, Theme.dim));
-        box.addView(list, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        box.setOnClickListener(v -> open(DAY));
-        root.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Theme.dp(92)));
-    }
-
-    /** "< December >" with the menu at the end. */
-    private void monthBar() {
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, Theme.dp(6), 0, Theme.dp(2));
-        bar.addView(tapText("\u2039", 26, () -> move(selected.minusMonths(1))));
-        String month = selected.getYear() == today.getYear() ? "MMMM" : "MMM yyyy";
-        TextView name = Ui.text(this, selected.format(DateTimeFormatter.ofPattern(month, Locale.US)), 23, Theme.text);
-        name.setGravity(Gravity.CENTER);
-        name.setOnClickListener(v -> open(YEAR));
-        bar.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        bar.addView(tapText("\u203A", 26, () -> move(selected.plusMonths(1))));
-        bar.addView(tapText("\u22EE", 22, this::menu));
-        root.addView(bar, wide());
-    }
-
-    private TextView tapText(String s, float sp, Runnable run) {
-        TextView t = Ui.text(this, s, sp, Theme.text);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(Theme.dp(10), Theme.dp(2), Theme.dp(10), Theme.dp(2));
-        t.setOnClickListener(v -> run.run());
-        return t;
-    }
-
-    private void menu() {
-        AlertDialog d = new AlertDialog.Builder(this)
-                .setItems(new String[]{"New event  (0)", "Today  (#)", "Year view  (*)"}, (x, which) -> {
-                    if (which == 0) edit(null);
-                    else if (which == 1) move(LocalDate.now());
-                    else open(YEAR);
-                })
-                .create();
-        d.show();
-        d.getWindow().setBackgroundDrawable(new Frame(Theme.card, 0, 0, Theme.dp(16)));
-        d.getListView().post(() -> Theme.applyFont(d.getWindow().getDecorView()));
-    }
-
-    private static LinearLayout.LayoutParams wrap() {
-        return new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     // ---- year ------------------------------------------------------------------------------
 
     private View buildYear() {
-        heading(String.valueOf(selected.getYear()), "12 months");
+        heading(String.valueOf(selected.getYear()), "CYCLE VIEW // 12 MONTHS");
         boolean[] marks = Store.yearMarks(Store.events(this), selected.getYear());
         root.addView(new YearView(this, selected, marks, month -> {
             if (month == selected.getMonthValue()) {
@@ -291,12 +246,11 @@ public class MainActivity extends Activity {
     // ---- day -------------------------------------------------------------------------------
 
     private View buildDay() {
-        heading(selected.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)),
-                String.valueOf(selected.getYear()));
+        heading(format(selected, "EEE d MMM"), "LOG " + selected.getYear());
         LinearLayout col = list();
 
         LinearLayout add = Ui.row(this);
-        add.addView(Ui.text(this, "+ New event", 14, Theme.text));
+        add.addView(Ui.text(this, "+ NEW EVENT", 14, Theme.text));
         add.setOnClickListener(v -> edit(null));
         col.addView(add, Ui.rowLp());
 
@@ -314,7 +268,6 @@ public class MainActivity extends Activity {
             r.setOnClickListener(v -> edit(e));
             col.addView(r, Ui.rowLp());
         }
-        Kit.group(col);
         return add;
     }
 
@@ -341,8 +294,7 @@ public class MainActivity extends Activity {
     }
 
     private View buildEdit() {
-        heading(draft.id == 0 ? "New event" : "Edit event",
-                selected.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.US)));
+        heading(draft.id == 0 ? "NEW EVENT" : "EDIT EVENT", "> INPUT");
         LinearLayout col = list();
 
         TextView title = field(col, "Title", draft.title.isEmpty() ? "None" : draft.title);
@@ -400,14 +352,11 @@ public class MainActivity extends Activity {
             repeat.setText(Event.REPEATS[draft.repeat]);
         });
 
-        TextView remind = field(col, "Remind", "");
-        LinearLayout remindRow = (LinearLayout) remind.getParent();
-        View sw = Kit.toggle(this, draft.remind);
-        remindRow.addView(sw);
-        remindRow.setOnClickListener(v -> {
+        TextView remind = field(col, "Remind", draft.remind ? "ON" : "OFF");
+        ((View) remind.getParent()).setOnClickListener(v -> {
             draft.remind = !draft.remind;
             touched = true;
-            sw.setBackground(Kit.switchDrawable(draft.remind));
+            remind.setText(draft.remind ? "ON" : "OFF");
         });
 
         if (draft.id != 0) {
@@ -432,7 +381,6 @@ public class MainActivity extends Activity {
             });
             col.addView(del, Ui.rowLp());
         }
-        Kit.group(col);
         return titleRow;
     }
 
@@ -471,7 +419,6 @@ public class MainActivity extends Activity {
         });
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         d.show();
-        d.getWindow().setBackgroundDrawable(new Frame(Theme.card, 0, 0, Theme.dp(16)));
         Theme.applyFont(d.getWindow().getDecorView());
         in.requestFocus();
     }
