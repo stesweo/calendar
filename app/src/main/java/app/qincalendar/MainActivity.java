@@ -211,11 +211,11 @@ public class MainActivity extends Activity {
         for (int i = 0; i < 2; i++) {
             String line = " ";
             if (i < day.size()) {
-                line = (day.get(i).minute < 0 ? "\u25A0 " : time(day.get(i).minute) + " ")
+                line = (day.get(i).minute < 0 ? Icons.DOT + " " : time(day.get(i).minute) + " ")
                         + (day.get(i).title.isEmpty() ? "Event" : day.get(i).title);
                 if (i == 1 && day.size() > 2) line = "+" + (day.size() - 1) + " more";
             } else if (i == 0) {
-                line = "> NO EVENTS_";
+                line = "No events";
             }
             TextView t = Ui.text(this, line, 12, i < day.size() ? Theme.text : Theme.dim);
             Ui.oneLine(t);
@@ -232,7 +232,7 @@ public class MainActivity extends Activity {
     // ---- year ------------------------------------------------------------------------------
 
     private View buildYear() {
-        heading(String.valueOf(selected.getYear()), "CYCLE VIEW // 12 MONTHS");
+        heading(String.valueOf(selected.getYear()), "12 months");
         boolean[] marks = Store.yearMarks(Store.events(this), selected.getYear());
         root.addView(new YearView(this, selected, marks, month -> {
             if (month == selected.getMonthValue()) {
@@ -251,7 +251,7 @@ public class MainActivity extends Activity {
         LinearLayout col = list();
 
         LinearLayout add = Ui.row(this);
-        add.addView(Ui.text(this, "+ New event", 14, Theme.text));
+        add.addView(Ui.text(this, Icons.PLUS + "  New event", 14, Theme.text));
         add.setOnClickListener(v -> edit(null));
         col.addView(add, Ui.rowLp());
 
@@ -295,7 +295,7 @@ public class MainActivity extends Activity {
     }
 
     private View buildEdit() {
-        heading(draft.id == 0 ? "NEW EVENT" : "EDIT EVENT", "> INPUT");
+        heading(draft.id == 0 ? "NEW EVENT" : "EDIT EVENT", "");
         LinearLayout col = list();
 
         TextView title = field(col, "Title", draft.title.isEmpty() ? "None" : draft.title);
